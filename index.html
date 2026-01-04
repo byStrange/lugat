@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lug'atshunos Pro Max v2.5</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #58cc02; --secondary: #1cb0f6; --accent: #ffc800; --danger: #ff4b4b;
+            --purple: #ce82ff; --bg: #f0f4f8; --card-bg: rgba(255, 255, 255, 0.9);
+            --text: #2d3436; --gray: #dfe6e9; --nav-bg: rgba(255, 255, 255, 0.95);
+        }
+        body.dark-mode {
+            --bg: #0f171a; --card-bg: rgba(30, 42, 48, 0.9);
+            --text: #f5f6fa; --gray: #2d3436; --nav-bg: rgba(15, 23, 26, 0.95);
+        }
+        * { box-sizing: border-box; font-family: 'Quicksand', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; overflow-x: hidden; transition: background 0.5s ease; }
+
+        /* --- SPLASH SCREEN --- */
+        #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 30000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        #splash-icon { font-size: 80px; color: var(--primary); transition: 1.5s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
+        #splash-title { font-size: 34px; font-weight: 800; color: var(--text); margin-top: 20px; min-height: 40px; letter-spacing: 1px; }
+        #splash-subtitle { font-size: 38px; font-weight: 900; color: var(--secondary); opacity: 0; transform: scale(0.5); transition: 0.8s ease; }
+
+        /* --- LAYOUT --- */
+        .page { display: none; width: 95%; max-width: 1200px; margin: 0 auto; padding: 20px; animation: slideUp 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+        .page.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card-bg); border-radius: 30px; padding: 25px; border: 1px solid rgba(0,0,0,0.05); margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.04); transition: 0.3s; }
+        .action-btn { border: none; padding: 18px; border-radius: 22px; color: white; font-weight: 800; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; box-shadow: 0 6px 0 rgba(0,0,0,0.15); transition: 0.1s; }
+        .action-btn:active { transform: translateY(4px); box-shadow: none; }
+
+        /* --- EDU DESIGN (NEW) --- */
+        .edu-item { margin-bottom: 15px; cursor: pointer; }
+        .edu-header { display: flex; justify-content: space-between; align-items: center; background: white; padding: 20px 25px; border-radius: 22px; box-shadow: 0 5px 15px rgba(0,0,0,0.03); border: 1px solid var(--gray); transition: 0.3s; }
+        .edu-header h2 { margin: 0; font-size: 22px; font-weight: 800; color: var(--primary); }
+        .edu-header span { transition: 0.3s; color: var(--secondary); }
+        .edu-body { max-height: 0; overflow: hidden; transition: 0.4s ease-out; background: rgba(255,255,255,0.5); border-radius: 0 0 22px 22px; margin-top: -10px; padding: 0 25px; }
+        .edu-item.open .edu-body { max-height: 1000px; padding: 25px; border: 1px solid var(--gray); border-top: none; }
+        .edu-item.open .edu-header { border-radius: 22px 22px 0 0; }
+        .edu-item.open .edu-header span { transform: rotate(180deg); }
+        .edu-content-text { line-height: 1.6; font-size: 16px; color: var(--text); }
+        .edu-content-text b { color: var(--secondary); }
+
+        /* --- GAME UI --- */
+        .flash-correct { background-color: rgba(88, 204, 2, 0.3) !important; transition: 0.2s; }
+        .flash-wrong { background-color: rgba(255, 75, 75, 0.3) !important; transition: 0.2s; }
+        .progress-line { height: 18px; background: var(--gray); border-radius: 25px; overflow: hidden; border: 4px solid white; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #73ff00); transition: width 0.4s; }
+        .writing-display { display: flex; justify-content: center; gap: 8px; margin: 30px 0; flex-wrap: wrap; }
+        .letter-slot { width: 42px; height: 52px; background: rgba(0,0,0,0.03); border-radius: 12px; border: 2.5px dashed var(--gray); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; color: var(--primary); }
+        .harf-btn { background: white; border: none; padding: 16px 20px; border-radius: 18px; font-size: 24px; font-weight: 700; cursor: pointer; box-shadow: 0 5px 0 #d0d0d0; margin: 5px; color: #444; text-transform: uppercase; }
+        .harf-btn.used { opacity: 0; transform: scale(0); pointer-events: none; }
+
+        /* --- NAV --- */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: var(--nav-bg); border-top: 1px solid var(--gray); display: none; justify-content: space-around; padding: 15px 0; z-index: 10000; backdrop-filter: blur(15px); }
+        .nav-icon { cursor: pointer; color: #95a5a6; display: flex; flex-direction: column; align-items: center; flex: 1; transition: 0.4s ease; }
+        .nav-icon.active { color: var(--primary); transform: translateY(-12px) scale(1.15); }
+        .top-nav { height: 75px; display: none; align-items: center; justify-content: space-around; position: sticky; top: 0; z-index: 9000; background: var(--nav-bg); border-bottom: 1px solid var(--gray); }
+
+        #notif-banner { position: fixed; top: -150px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 420px; background: var(--card-bg); backdrop-filter: blur(25px); border-radius: 30px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.15); z-index: 35000; display: flex; align-items: center; gap: 15px; border: 1px solid rgba(255,255,255,0.2); transition: 0.8s; }
+        #notif-banner.show { top: 30px; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 50000; display: none; align-items: center; justify-content: center; padding: 25px; backdrop-filter: blur(10px); }
+        .ios-switch { width: 55px; height: 32px; background: #e9e9ea; border-radius: 20px; position: relative; cursor: pointer; }
+        .ios-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 28px; height: 28px; background: white; border-radius: 50%; transition: 0.4s; }
+        .ios-switch.on { background: var(--primary); }
+        .ios-switch.on::after { left: 25px; }
+    </style>
+</head>
+<body>
+
+<div id="splash-screen">
+    <span id="splash-icon" class="material-icons-round">translate</span>
+    <div id="splash-title"></div>
+    <div id="splash-subtitle">ENGLISH</div>
+</div>
+
+<div id="notif-banner">
+    <div style="background: var(--primary); padding: 10px; border-radius: 15px; display: flex;"><span id="notif-icon" class="material-icons-round" style="color: white; font-size: 24px;">notifications</span></div>
+    <div style="flex: 1;"><b id="notif-title" style="display: block; font-size: 15px;">Tizim</b><span id="notif-msg" style="font-size: 14px; opacity: 0.8;">Hush kelibsiz!</span></div>
+</div>
+
+<div id="login-page" class="page">
+    <div class="card" style="max-width: 420px; margin: 40px auto; text-align: center;">
+        <span class="material-icons-round" style="font-size: 80px; color: var(--primary)">account_circle</span>
+        <h2 id="auth-title">Kirish</h2>
+        <div id="reg-fields" style="display: none;"><input type="text" id="regName" placeholder="Ismingiz" style="width:100%; padding:15px; border-radius:15px; border:2px solid var(--gray); margin-bottom:10px;"></div>
+        <input type="text" id="authUser" placeholder="Username" style="width:100%; padding:15px; border-radius:15px; border:2px solid var(--gray); margin-bottom:10px;">
+        <input type="password" id="authPass" placeholder="Parol" style="width:100%; padding:15px; border-radius:15px; border:2px solid var(--gray); margin-bottom:10px;">
+        <button class="action-btn" style="background:var(--primary); margin-top:15px" onclick="handleAuth()">DAVOM ETISH</button>
+        <p style="margin-top:25px; color: var(--secondary); cursor: pointer; font-weight: 700;" onclick="toggleAuth()">Yangi hisob yaratish</p>
+    </div>
+</div>
+
+<div id="top-nav" class="top-nav">
+    <div class="stat-badge" style="color:var(--danger); font-weight:800"><span class="material-icons-round">favorite</span> <span id="h">5</span></div>
+    <div class="stat-badge" style="color:var(--accent); font-weight:800"><span class="material-icons-round">local_fire_department</span> <span id="streak">0</span></div>
+    <div class="stat-badge" style="color:var(--secondary); font-weight:800"><span class="material-icons-round">monetization_on</span> <span id="c">100</span></div>
+</div>
+
+<div id="home" class="page">
+    <h2 id="welcomeText">Salom!</h2>
+    <div id="unitMap"></div>
+</div>
+
+<div id="edu" class="page">
+    <h2 style="font-weight: 800; font-size: 28px;">Darsxon Edu</h2>
+    <p style="opacity: 0.6; margin-bottom: 25px;">Mavzuni tanlang va bilimingizni oshiring.</p>
+    <div id="eduContent"></div>
+</div>
+
+<div id="stats" class="page">
+    <h2>Statistika</h2>
+    <div class="card" style="background: var(--purple); color: white; border: none; text-align: center;">
+        <p style="opacity: 0.8;">Accuracy (Aniqlik)</p>
+        <h1 id="totalProg" style="font-size: 60px; margin: 10px 0;">0%</h1>
+        <div class="progress-line" style="background:rgba(255,255,255,0.2); border:none"><div id="totalBar" class="progress-fill" style="background:white"></div></div>
+    </div>
+    <div id="statsList"></div>
+</div>
+
+<div id="shop" class="page">
+    <h2>Super Do'kon</h2>
+    <div id="shopItems"></div>
+</div>
+
+<div id="settings" class="page">
+    <h2>Sozlamalar</h2>
+    <div class="list-item card" onclick="toggleDark()" style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:15px"><span class="material-icons-round" style="color:var(--primary)">dark_mode</span><b>Tungi rejim</b></div>
+        <div id="darkSwitch" class="ios-switch"></div>
+    </div>
+    <div class="list-item card" onclick="openContactModal()" style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:15px"><span class="material-icons-round" style="color:var(--accent)">forum</span><b>Guruhga qo'shilish</b></div>
+        <span class="material-icons-round" style="opacity: 0.3;">chevron_right</span>
+    </div>
+    <button class="action-btn" style="background:var(--danger); margin-top:30px" onclick="logout()">LOG OUT</button>
+</div>
+
+<div id="game" class="page">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px;">
+        <span class="material-icons-round" onclick="exitGame()" style="cursor: pointer; color: var(--danger); font-size: 40px;">cancel</span>
+        <div class="progress-line" style="flex: 1; margin: 0 25px;"><div id="gameProg" class="progress-fill" style="width: 0%;"></div></div>
+        <b id="stepCounter" style="font-size: 20px;">1/20</b>
+    </div>
+    <div id="qContent"></div>
+</div>
+
+<div id="bottom-nav" class="bottom-nav">
+    <div class="nav-icon active" onclick="nav('home', this)"><span class="material-icons-round">home</span></div>
+    <div class="nav-icon" onclick="nav('stats', this)"><span class="material-icons-round">leaderboard</span></div>
+    <div class="nav-icon" onclick="nav('edu', this)"><span class="material-icons-round">school</span></div>
+    <div class="nav-icon" onclick="nav('shop', this)"><span class="material-icons-round">shopping_cart</span></div>
+    <div class="nav-icon" onclick="nav('settings', this)"><span class="material-icons-round">settings</span></div>
+</div>
+
+<div id="resultModal" class="modal"><div class="modal-content card"><h2 id="resTitle">Natija</h2><h1 id="resPerc" style="font-size: 65px; color: var(--primary);">0%</h1><button class="action-btn" style="background:var(--primary); margin-top: 25px;" onclick="closeModal()">DAVOM ETISH</button></div></div>
+
+<script>
+// --- DATABASE ---
+const DB = {
+    "1.1": { t: "Salomlashish", w: [{e:"Hello",u:"Salom"},{e:"Thanks",u:"Rahmat"},{e:"Please",u:"Iltimos"},{e:"Yes",u:"Ha"},{e:"No",u:"Yo'q"}]},
+    "1.2": { t: "Oila", w: [{e:"Mother",u:"Ona"},{e:"Father",u:"Ota"},{e:"Son",u:"O'g'il"},{e:"Sister",u:"Opa"},{e:"Brother",u:"Aka"}]}
+};
+
+const EDU_DB = [
+    {
+        t: "Fe'llar (Verbs)", 
+        sub: "Ingliz tilida juda ko'p fe'llar bor.", 
+        d: "Fe'l - harakatni bildiradi. Masalan: <b>Go</b> (borish), <b>Eat</b> (yeyish), <b>Sleep</b> (uxlash). Ingliz tilida gap tuzishda fe'l har doim egadan keyin keladi: <i>I eat an apple.</i>"
+    },
+    {
+        t: "Olmoshlar (Pronouns)", 
+        sub: "Olmoshlar (buncha)", 
+        d: "Olmosh - ot o'rnida keladi. Asosiy shaxs olmoshlari: <b>I</b> (men), <b>You</b> (sen/siz), <b>He</b> (u - o'g'il), <b>She</b> (u - qiz), <b>It</b> (u - narsa/hayvon), <b>We</b> (biz), <b>They</b> (ular)."
+    },
+    {
+        t: "Artikllar (Articles)", 
+        sub: "A va An farqi haqida.", 
+        d: "Agar so'z undosh harf bilan boshlansa <b>A</b> ishlatiladi (a book). Agar unli harf bilan boshlansa <b>An</b> ishlatiladi (an orange)."
+    }
+];
+
+const FACTS_DB = ["Ingliz tilida eng ko'p ishlatiladigan harf - 'E'.", "Dunyo bo'ylab 1.5 mlrd odam inglizcha gaplashadi.", "I am - eng qisqa to'liq gap."];
+const SHOP_DATA = [{id:'h1', n:'1 Yurak', p:50, i:'favorite', d:'+1 Hayot'}, {id:'h5', n:'5 Yurak', p:200, i:'volunteer_activism', d:'+5 Hayot'}];
+
+let users = JSON.parse(localStorage.getItem('lugat_pro_vFinal_v40')) || {};
+let activeUser = localStorage.getItem('lugat_active_user');
+let state = null, isReg = false, sess = null;
+
+// --- SPLASH ---
+function runSplash() {
+    const icon = document.getElementById('splash-icon');
+    const title = document.getElementById('splash-title');
+    const subtitle = document.getElementById('splash-subtitle');
+    const txt = "LUG'ATSHUNOS";
+    let i = 0;
+    setTimeout(() => { icon.style.transform = "translateY(-65px) scale(0.75)"; }, 1200);
+    setTimeout(() => {
+        let timer = setInterval(() => {
+            if(i < txt.length) { title.innerHTML += txt.charAt(i); i++; }
+            else { clearInterval(timer); subtitle.style.opacity = "1"; subtitle.style.transform = "scale(1)"; setTimeout(closeSplash, 1500); }
+        }, 150);
+    }, 2000);
+    function closeSplash() {
+        const splash = document.getElementById('splash-screen');
+        splash.style.opacity = "0"; splash.style.transform = "scale(1.15)";
+        setTimeout(() => { splash.style.display = "none"; if(activeUser && users[activeUser]) initApp(); else nav('login-page'); }, 800);
+    }
+}
+
+// --- BONUS & FACTS ---
+function checkHourlyBonus() {
+    const now = Date.now();
+    if (!state.lastBonus) { state.lastBonus = now; save(); return; }
+    const hoursEarned = Math.floor((now - state.lastBonus) / 3600000);
+    if (hoursEarned >= 1) {
+        const bonus = hoursEarned * 7;
+        state.c += bonus; state.lastBonus = now; save();
+        showNotif("Bonus! 🎁", `+${bonus} coin berildi!`, "monetization_on");
+    }
+}
+
+function handleAuth() {
+    let u = document.getElementById('authUser').value.trim();
+    let p = document.getElementById('authPass').value.trim();
+    if(isReg) {
+        let n = document.getElementById('regName').value.trim();
+        if(!u || !p || !n) return;
+        users[u] = { name: n, password: p, data: { h: 5, c: 100, streak: 0, unlocked: "1.1", uStats: {}, darkMode: false, taken: 0, correct: 0, lastBonus: Date.now() } };
+        localStorage.setItem('lugat_pro_vFinal_v40', JSON.stringify(users));
+        toggleAuth(); showNotif("Tayyor", "Endi kiring!");
+    } else if(users[u] && users[u].password === p) {
+        activeUser = u; localStorage.setItem('lugat_active_user', u); initApp();
+    } else showNotif("Hato", "Username yoki parol noto'g'ri", "close");
+}
+
+function initApp() {
+    state = users[activeUser].data;
+    document.getElementById('login-page').style.display = 'none';
+    checkHourlyBonus(); setInterval(checkHourlyBonus, 60000);
+    setTimeout(() => { showNotif("Bilasizmi? 🤔", FACTS_DB[Math.floor(Math.random()*FACTS_DB.length)], "lightbulb"); }, 2500);
+    nav('home'); updateUI();
+}
+
+function nav(id, el) {
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.nav-icon').forEach(n=>n.classList.remove('active'));
+    if(el) el.classList.add('active');
+    const bNav = document.getElementById('bottom-nav');
+    const tNav = document.getElementById('top-nav');
+    if(id === 'game' || id === 'login-page') { bNav.style.display = 'none'; tNav.style.display = 'none'; }
+    else if(activeUser) { bNav.style.display = 'flex'; tNav.style.display = 'flex'; }
+    if(id==='home') renderMap(); if(id==='stats') renderStats(); if(id==='shop') renderShop(); if(id==='edu') renderEdu();
+}
+
+// --- EDU RENDERER (ACCORDION) ---
+function renderEdu() {
+    let html = "";
+    EDU_DB.forEach((item, index) => {
+        html += `
+            <div class="edu-item" id="edu-${index}" onclick="toggleEdu(${index})">
+                <div class="edu-header">
+                    <div>
+                        <h2>${item.t}</h2>
+                        <small style="opacity:0.6">${item.sub}</small>
+                    </div>
+                    <span class="material-icons-round">expand_more</span>
+                </div>
+                <div class="edu-body">
+                    <div class="edu-content-text">${item.d}</div>
+                </div>
+            </div>
+        `;
+    });
+    document.getElementById('eduContent').innerHTML = html;
+}
+
+function toggleEdu(index) {
+    const item = document.getElementById(`edu-${index}`);
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.edu-item').forEach(el => el.classList.remove('open'));
+    if(!isOpen) item.classList.add('open');
+}
+
+// --- GAME ---
+function start(uId) {
+    if(state.h <= 0) return showNotif("Hato", "Yuraklar tugadi!", "error");
+    sess = { uId, words: DB[uId].w, step: 0, sessCorrect: 0, input: [] };
+    nav('game'); runGame();
+}
+
+function runGame() {
+    if (sess.step >= 20) { finish(); return; }
+    let cont = document.getElementById('qContent');
+    document.getElementById('stepCounter').innerText = (sess.step + 1) + "/20";
+    document.getElementById('gameProg').style.width = ((sess.step + 1) / 20) * 100 + "%";
+    let w = sess.words[sess.step % sess.words.length];
+    if(sess.step < 10) {
+        cont.innerHTML = `<div class="card" style="text-align:center; padding: 50px 20px"><h1>${w.e}</h1><h2 style="color:var(--secondary)">${w.u}</h2><button class="action-btn" style="background:var(--primary); margin-top:30px" onclick="nextStep()">DAVOM ETISH</button></div>`;
+    } else {
+        if(Math.random() > 0.5) {
+            sess.input = []; let eng = w.e.toLowerCase(); let lets = eng.split('').sort(() => Math.random() - 0.5);
+            cont.innerHTML = `<div class="card" style="text-align:center"><div class="writing-display">${eng.split('').map(()=>`<div class="letter-slot"></div>`).join('')}</div><div class="letter-buttons">${lets.map((l,i)=>`<button class="harf-btn" id="l-${i}" onclick="typeL('${l}','l-${i}')">${l}</button>`).join('')} <button class="harf-btn" onclick="clearL()" style="color:red"><span class="material-icons-round">backspace</span></button></div><button id="checkB" class="action-btn" style="background:var(--secondary); margin-top:20px; display:none" onclick="check(true)">TEKSHIRISH</button></div>`;
+        } else {
+            let chs = [w.u]; while(chs.length < 4) { let r = sess.words[Math.floor(Math.random()*sess.words.length)].u; if(!chs.includes(r)) chs.push(r); }
+            cont.innerHTML = `<div class="card"><h1>${w.e}</h1>${chs.sort(()=>Math.random()-0.5).map(c=>`<button class="choice-btn" onclick="check(false,'${c}')">${c}</button>`).join('')}</div>`;
+        }
+    }
+}
+
+function check(isW, val) {
+    let w = sess.words[sess.step % sess.words.length];
+    let correct = isW ? w.e.toLowerCase() : w.u.toLowerCase();
+    let user = isW ? sess.input.map(i=>i.l).join('') : val.toLowerCase();
+    state.taken++;
+    if(user === correct) { sess.sessCorrect++; state.correct++; document.body.classList.add('flash-correct'); }
+    else { state.h--; document.body.classList.add('flash-wrong'); showNotif("Xato", "To'g'ri: " + correct, "close"); }
+    save();
+    setTimeout(() => { document.body.classList.remove('flash-correct', 'flash-wrong'); sess.step++; runGame(); }, 400);
+}
+
+function finish() {
+    let res = Math.round(((sess.step < 10 ? 0 : sess.sessCorrect) / 10) * 100);
+    state.uStats[sess.uId] = Math.max((state.uStats[sess.uId] || 0), res);
+    if(res >= 80) { // 80% LIMIT
+        let keys = Object.keys(DB), currIdx = keys.indexOf(sess.uId);
+        if(currIdx < keys.length - 1) {
+            let nextId = keys[currIdx + 1];
+            if(parseFloat(nextId) > parseFloat(state.unlocked)) state.unlocked = nextId;
+        }
+        state.c += 30;
+    }
+    document.getElementById('resPerc').innerText = res + "%";
+    document.getElementById('resultModal').style.display = 'flex';
+    save();
+}
+
+function closeModal() { document.getElementById('resultModal').style.display = 'none'; nav('stats'); }
+
+// --- UTILS ---
+function save() { users[activeUser].data = state; localStorage.setItem('lugat_pro_vFinal_v40', JSON.stringify(users)); updateUI(); }
+function updateUI() { document.getElementById('h').innerText = state.h; document.getElementById('c').innerText = state.c; document.getElementById('streak').innerText = state.streak; document.body.classList.toggle('dark-mode', state.darkMode); document.getElementById('darkSwitch').classList.toggle('on', state.darkMode); }
+function toggleAuth() { isReg = !isReg; document.getElementById('auth-title').innerText = isReg ? "Ro'yxatdan o'tish" : "Kirish"; document.getElementById('reg-fields').style.display = isReg ? "block" : "none"; }
+function showNotif(t, m, i) { let b = document.getElementById('notif-banner'); document.getElementById('notif-title').innerText = t; document.getElementById('notif-msg').innerText = m; document.getElementById('notif-icon').innerText = i; b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 3500); }
+function typeL(l, id) { let w = sess.words[sess.step % sess.words.length]; if(sess.input.length < w.e.length) { sess.input.push({l, id}); document.getElementById(id).classList.add('used'); updateS(); } }
+function clearL() { if(sess.input.length > 0) { let last = sess.input.pop(); document.getElementById(last.id).classList.remove('used'); updateS(); } }
+function updateS() { let s = document.querySelectorAll('.letter-slot'); s.forEach((x, i) => x.innerText = sess.input[i] ? sess.input[i].l : ""); document.getElementById('checkB').style.display = (sess.input.length === sess.words[sess.step % sess.words.length].e.length) ? "flex" : "none"; }
+function nextStep() { sess.step++; runGame(); }
+function exitGame() { if(confirm("Chiqasizmi?")) finish(); }
+function toggleDark() { state.darkMode = !state.darkMode; save(); }
+function logout() { localStorage.removeItem('lugat_active_user'); location.reload(); }
+function openContactModal() { window.open('https://t.me/lugatshunos_english', '_blank'); }
+
+function renderMap() { let html = ""; Object.keys(DB).forEach(key => { let isLocked = parseFloat(key) > parseFloat(state.unlocked); html += `<div class="card" style="opacity:${isLocked?0.5:1}"><h3>Unit ${key}: ${DB[key].t}</h3><button class="action-btn" style="background:var(--primary)" onclick="${!isLocked?`start('${key}')`:''}">${isLocked?'🔒':'BOSHLASH'}</button></div>`; }); document.getElementById('unitMap').innerHTML = html; }
+function renderStats() { let acc = Math.round((state.correct / state.taken) * 100) || 0; document.getElementById('totalProg').innerText = acc + "%"; document.getElementById('totalBar').style.width = acc + "%"; let html = ""; Object.keys(DB).forEach(k => html += `<div class="list-item card" style="display:flex; justify-content:space-between; align-items:center; padding:15px 25px; margin-bottom:10px;"><span>Unit ${k}</span> <b>${state.uStats[k] || 0}%</b></div>`); document.getElementById('statsList').innerHTML = html; }
+function renderShop() { let html = ""; SHOP_DATA.forEach(i => html += `<div class="list-item card" style="display:flex; justify-content:space-between; align-items:center; padding:15px 25px; margin-bottom:10px;" onclick="buy('${i.id}', ${i.p})"><div style="display:flex; align-items:center; gap:12px"><span class="material-icons-round" style="color:var(--secondary)">${i.i}</span><div><b>${i.n}</b><br><small>${i.d}</small></div></div><div style="background:var(--gray); padding:5px 10px; border-radius:12px;">${i.p} <span class="material-icons-round" style="color:var(--accent); font-size:14px">monetization_on</span></div></div>`); document.getElementById('shopItems').innerHTML = html; }
+function buy(id, p) { if(state.c < p) return showNotif("Hato", "Mablag' yetarli emas!"); state.c -= p; if(id==='h1') state.h++; else if(id==='h5') state.h+=5; save(); }
+
+runSplash();
+</script>
+</body>
+</html>
